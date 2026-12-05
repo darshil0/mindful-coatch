@@ -419,10 +419,7 @@ export async function generateLiveCoachReply(
     };
   }
 
-  const historyPolicy = evaluateConversationHistoryPolicy(
-    params.history,
-    params.message
-  );
+  const historyPolicy = evaluateConversationHistoryPolicy(params.history, params.message);
   if (historyPolicy.suppressedLocally) {
     return {
       ok: false,

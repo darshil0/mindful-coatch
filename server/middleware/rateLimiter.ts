@@ -158,16 +158,7 @@ export class ConcurrencySemaphore {
     }
 
     await new Promise<void>((resolve, reject) => {
-      const waiter = { resolve, reject };
-      const onAbort = () => {
-        const idx = this.waitQueue.indexOf(waiter);
-        if (idx !== -1) {
-          this.waitQueue.splice(idx, 1);
-        }
-        reject(new Error('REQUEST_ABORTED'));
-      };
-
-      this.waitQueue.push({
+      const waiter = {
         resolve: () => {
           signal?.removeEventListener('abort', onAbort);
           resolve();
@@ -176,8 +167,16 @@ export class ConcurrencySemaphore {
           signal?.removeEventListener('abort', onAbort);
           reject(err);
         },
-      });
+      };
+      const onAbort = () => {
+        const idx = this.waitQueue.indexOf(waiter);
+        if (idx !== -1) {
+          this.waitQueue.splice(idx, 1);
+        }
+        reject(new Error('REQUEST_ABORTED'));
+      };
 
+      this.waitQueue.push(waiter);
       signal?.addEventListener('abort', onAbort, { once: true });
     });
 

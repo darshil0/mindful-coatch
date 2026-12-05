@@ -153,12 +153,14 @@ export function createCoachRouter(deps?: CoachRouterDependencies): Router {
       }
 
       const abortController = new AbortController();
+      // Listen on the response: an IncomingMessage emits 'close' as soon as its body
+      // is fully consumed, which would abort every request immediately.
       const onClose = () => {
         if (!res.writableEnded) {
           abortController.abort();
         }
       };
-      req.on('close', onClose);
+      res.on('close', onClose);
 
       let releaseSlot: (() => void) | null = null;
       try {
@@ -205,7 +207,7 @@ export function createCoachRouter(deps?: CoachRouterDependencies): Router {
         }
         throw guardErr;
       } finally {
-        req.off('close', onClose);
+        res.off('close', onClose);
         if (releaseSlot) {
           releaseSlot();
         }
