@@ -21,6 +21,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Fixed CI failing at Node setup because the version file was missing.
 - Fixed cascading CI failures: lint, typecheck, test, and build are now skipped when dependency installation fails, so the real error stays visible.
+- Fixed coach chat requests aborting immediately: disconnect cancellation now listens on the response instead of the request, which Node closes as soon as the body is read. This previously left requests hanging and stalled the test suite.
+- Fixed leaked concurrency-guard slots: cancelled queued requests now remove the correct queue entry, preventing stale entries from blocking subsequent requests.
+- Corrected formatting drift in the Gemini coach service.
 
 ## [1.5.1] - 2026-11-15
 
