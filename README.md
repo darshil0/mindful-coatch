@@ -1,129 +1,123 @@
-# Changelog
+# Mindful Coach
 
-All notable changes to **Mindful Coach** are documented in this file.
+Mindful Coach is a calm, mobile-first wellness app for tracking daily energy, sleep, steps, and guided mindfulness sessions, with supportive educational coaching guidance. No account is required.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+It is built with React, TypeScript, Vite, and Express. Personal wellness data stays in your browser's local storage by default. Live coach requests require explicit pre-send user consent and are routed through the app server for safety checks.
 
-## [Unreleased]
+## Features
 
-### Added
+- **Local onboarding** with a preferred name and wellness goal.
+- **Daily check-ins** for energy, sleep, steps, and reflective notes.
+- **Reminders** for morning check-ins and evening reflection with overnight-safe scheduling.
+- **Seven-day trends** and weekly wellness scoring.
+- **Guided sessions** with timer accuracy and grace-window handling.
+- **AI wellness coaching** through a server-routed Gemini integration with explicit consent and crisis safeguards.
+- **Privacy and resilience** with local-first data storage and recovery behaviors.
 
-- Added a CI preflight step that prints the Node and Bun versions and verifies the Bun lockfile and required `package.json` scripts before installing.
-- Documented server safeguards (rate limiting, bounded concurrency, disconnect-aware cancellation, crisis short-circuiting, security headers) and the CI workflow in the README.
+## Server Safeguards
 
-### Changed
+The coach endpoint is protected by layered server-side controls:
 
-- Updated CI actions to `actions/checkout@v7`, `actions/setup-node@v7`, and `actions/cache@v5`.
-- CI now sets the Node.js version (22) directly in the workflow and pins Bun to 1.4.x.
-- Disabled `actions/setup-node` automatic package-manager caching; Bun dependencies use the dedicated `actions/cache` step.
-- Scoped the Bun cache key to the root `bun.lock` / `bun.lockb` instead of a recursive glob.
-- Removed the redundant `CI` environment variable from the workflow.
-- Corrected the README test command to `bun run test` and updated the Bun prerequisite to 1.4 or newer.
+- **Rate limiting** with sliding-window per-client limits and a shared global request/character budget.
+- **Bounded concurrency** with a capped queue; excess or cancelled requests are rejected cleanly without blocking others.
+- **Disconnect-aware cancellation**: in-progress AI calls abort when the client disconnects mid-request.
+- **Crisis short-circuiting**: urgent safety responses are served locally and never sent upstream.
+- **Strict security headers** in production via Helmet (CSP, HSTS when enabled), plus bounded JSON body parsing and structured JSON error responses.
 
-### Fixed
+Proxy, HSTS, and rate-limit settings are configured through environment variables; see `.env.example`.
 
-- Fixed CI install failures caused by Bun releases older than 1.4 being unable to read the `lockfileVersion` 2 `bun.lock`.
-- Fixed cascading CI failures: lint, typecheck, test, and build are now skipped when dependency installation fails, so the real error stays visible.
-- Fixed the README Available Scripts table so it passes the Prettier format check.
+## Tech Stack
 
-## [1.5.1] - 2026-11-15
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS 4
+- **Backend:** Express 5 on Node.js
+- **AI:** `@google/genai` SDK with configurable model failover
+- **Quality & Testing:** ESLint, Prettier, TypeScript, Node test runner, and CI checks
 
-### Added
+Exact dependency versions are defined in `package.json`.
 
-- Added Helmet security middleware with production Content Security Policy and optional HSTS support.
-- Replaced external font loading with self-hosted Fontsource assets.
-- Added an application error boundary and accessible crisis-resources dialog.
-- Added ESLint, Prettier, TypeScript checking, expanded tests, and a GitHub Actions CI workflow.
-- Added Apache License 2.0 and environment configuration documentation.
+## Prerequisites
 
-### Changed
+- **Node.js 22.18 or newer** (`engines.node` in `package.json`). CI runs Node 22.
+- **Bun 1.4 or newer** (preferred). The checked-in `bun.lock` uses `lockfileVersion` 2, which older Bun releases cannot read. The exact Bun version is pinned by the `packageManager` field in `package.json`.
+- npm works as an alternative for local development, but it ignores `bun.lock` and is not covered by CI.
 
-- Added versioned, explicit consent for Live AI coaching.
-- Expanded coach safety normalization and multi-turn crisis isolation.
-- Hardening improvements for proxy configuration, rate limiting, upstream errors, and model failover.
-- Improved timer grace handling, storage recovery, overnight reminders, and client performance.
+## Getting Started
 
-### Fixed
+### 1. Install dependencies
 
-- Removed unsupported `bun` package caching from `actions/setup-node`; Bun dependencies are installed by the dedicated setup action and `bun install --frozen-lockfile`.
-- Improved reminder fallback behavior and schedule ordering.
-- Preserved guided session timers across tab navigation.
-- Improved coach cancellation, retry, and failover handling.
-- Improved storage hydration and stale-state recovery.
-- Improved invalid-date handling, accessibility, and UI documentation.
+```bash
+bun install
+```
 
-## [1.5.0] - 2026-11-14
+Use `bun install --frozen-lockfile` to reproduce CI exactly; it fails if `bun.lock` is out of sync with `package.json`.
 
-### Added
+If you prefer npm, `npm install` also works, but the repository lockfile and CI use Bun.
 
-- Added a shareable weekly progress report and score-based insight cards.
-- Added a weighted weekly wellness score for sleep, energy, consistency, and movement.
-- Added reflective note entries and chronological journal views.
-- Added a 7-day Recharts trend visualization.
-- Added customizable morning and evening reminders.
+### 2. Configure environment variables
 
-### Fixed
+Copy the example environment file:
 
-- Corrected reminder fallback and schedule ordering.
-- Preserved guided session timers across tabs.
-- Hardened coach chat safety, rate limiting, storage, and Live AI handling.
-- Improved metrics, accessibility, and weekly-score export behavior.
+```bash
+cp .env.example .env
+```
 
-## [1.4.0] - 2026-11-12
+To enable Live AI coaching, set a server-side Gemini API key (never commit `.env`):
 
-### Added
+```env
+GEMINI_API_KEY="your_server_side_gemini_api_key"
+```
 
-- Added DST-safe Mindful Streak calculation and persistent tracking.
-- Added a Home dashboard streak card and state synchronization.
-- Added streak coverage for mixed entries and sessions across month boundaries.
+### 3. Run the app
 
-## [1.3.0] - 2026-11-02
+```bash
+bun run dev
+```
 
-### Changed
+Then open `http://localhost:3000`.
 
-- Reorganized the application into feature-aligned frontend modules and separate server layers.
-- Unified shared API and coach-safety modules for client/server use.
-- Split static catalogs, domain logic, services, hooks, UI features, and test suites into focused modules.
+## Available Scripts
 
-## [1.2.0] - 2026-11-02
+| Command                | Description                                                                              |
+| :--------------------- | :--------------------------------------------------------------------------------------- |
+| `bun run dev`          | Starts the Express + Vite development server on port `3000`.                             |
+| `bun run test`         | Runs all unit and React/JSDOM integration tests.                                         |
+| `bun run typecheck`    | Runs strict TypeScript checking.                                                         |
+| `bun run lint`         | Runs ESLint across the project.                                                          |
+| `bun run format`       | Formats files with Prettier.                                                             |
+| `bun run format:check` | Verifies Prettier formatting.                                                            |
+| `bun run build`        | Builds production bundles into `dist/`.                                                  |
+| `bun run preview`      | Previews the built client bundle.                                                        |
+| `bun run start`        | Starts the Express production server (`NODE_ENV=production`); run `bun run build` first. |
+| `bun run clean`        | Removes the `dist` build directory.                                                      |
 
-### Added
+> **Note:** Use `bun run test`, not bare `bun test`. Bare `bun test` invokes Bun's built-in test runner and bypasses the project's `test` script.
 
-- Added multi-model Live AI failover and cached model selection.
-- Added clearly labeled built-in fallback responses and Live AI retry actions.
-- Expanded curated wellness guidance.
-- Added initial project documentation.
+## Continuous Integration
 
-### Fixed
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request to `main`, and can be started manually. A preflight step prints the Node and Bun versions and verifies that a Bun lockfile and the required scripts exist. CI then installs dependencies with `bun install --frozen-lockfile` and runs these checks in order:
 
-- Fixed suggested Coach prompts to submit immediately.
-- Fixed consecutive role messages in Gemini request formatting.
-- Prevented Coach mode-banner flashing during status resolution.
-- Scoped chat auto-scrolling to the conversation container.
+1. `bun run format:check`
+2. `bun run lint`
+3. `bun run typecheck`
+4. `bun run test`
+5. `bun run build`
 
-## [1.1.0] - 2026-11-02
+If dependency installation fails, the remaining checks are skipped so the root cause stays visible. If any other check fails, the rest still run so a single run reports every problem. To reproduce CI locally, run the same commands in that order.
 
-### Changed
+## Project Structure
 
-- Updated runtime and development dependencies.
-- Enabled strict TypeScript and Node type definitions.
-- Migrated deprecated Lucide icon names to canonical names.
+The project is organized into feature-aligned frontend modules, separate server layers, and shared API and coach-safety modules used by both client and server. Static catalogs, domain logic, services, hooks, UI features, and test suites live in focused modules rather than in a single monolithic layer.
 
-### Fixed
+## Privacy and Safety
 
-- Added Express 5-compatible SPA fallback and API 404 handling.
-- Added structured JSON error handling and bounded rate-limiter storage.
-- Added coach request cancellation and stale-state guards.
-- Improved Home check-in validation and local-data deletion behavior.
-- Removed impure timer render calls and corrected other UI and accessibility behavior.
+- Wellness entries and chat history are kept local by default.
+- Live AI requests happen only after explicit consent is recorded.
+- Crisis safety checks run before upstream model requests (see [Server Safeguards](#server-safeguards)).
 
-## [1.0.0] - 2026-11-02
+## Release History
 
-### Added
+See [CHANGELOG.md](./CHANGELOG.md) for release details.
 
-- Initial release with onboarding and a warm, minimalist visual system.
-- Home dashboard with wellness metrics and 7-day summaries.
-- Four guided mindfulness sessions with timer controls.
-- Demo and Live AI Coach chat, including crisis safeguards.
-- Profile, statistics, preferences, and local-data deletion controls.
-- Initial deterministic test suite.
+## License
+
+Licensed under the Apache License, Version 2.0 (`SPDX-License-Identifier: Apache-2.0`). See [LICENSE](./LICENSE) for the full text.
