@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -26,6 +27,21 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Validate package.json and lockfile
+        run: |
+          set -euo pipefail
+          [ -f bun.lock ] || [ -f bun.lockb ] || { echo "::error::No Bun lockfile committed"; exit 1; }
+          node <<'EOF'
+          const pkg = JSON.parse(require("fs").readFileSync("package.json", "utf8"));
+          const fail = (m) => { console.log(`::error::${m}`); process.exit(1); };
+          if (!pkg.packageManager || !pkg.packageManager.startsWith("bun@1.4.")) {
+            fail(`package.json packageManager must pin bun@1.4.x (got ${pkg.packageManager || "unset"})`);
+          }
+          for (const s of ["format:check", "lint", "typecheck", "test", "build"]) {
+            if (!(pkg.scripts || {})[s]) fail(`package.json is missing script '${s}'`);
+          }
+          EOF
+
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -34,6 +50,18 @@ jobs:
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Verify toolchain versions
+        run: |
+          set -euo pipefail
+          bun_ver="$(bun --version)"
+          echo "node $(node --version) | bun ${bun_ver}"
+          case "$bun_ver" in
+            1.4.*) ;;
+            *) echo "::error::Expected Bun 1.4.x, got ${bun_ver}"; exit 1 ;;
+          esac
 
       - name: Cache Bun dependencies
         uses: actions/cache@v5
@@ -42,38 +70,12 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock', 'bun.lockb') }}
           restore-keys: bun-${{ runner.os }}-
 
-      - name: Preflight checks
-        run: |
-          set -euo pipefail
-          node_ver="$(node --version)"
-          bun_ver="$(bun --version)"
-          echo "node ${node_ver} | bun ${bun_ver}"
-          case "$bun_ver" in
-            1.4.*) ;;
-            *) echo "::error::Expected Bun 1.4.x for lockfileVersion 2, got ${bun_ver}"; exit 1 ;;
-          esac
-          [ -f bun.lock ] || [ -f bun.lockb ] || { echo "::error::No Bun lockfile committed"; exit 1; }
-          node -e '
-            const fs = require("fs");
-            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
-            if (!pkg.packageManager || !pkg.packageManager.startsWith("bun@1.4.")) {
-              console.log(`::error::package.json packageManager must pin bun@1.4.x (got ${pkg.packageManager || "unset"})`);
-              process.exit(1);
-            }
-            const scripts = pkg.scripts || {};
-            for (const s of ["format:check", "lint", "typecheck", "test", "build"]) {
-              if (!scripts[s]) {
-                console.log(`::error::package.json is missing script \x27${s}\x27`);
-                process.exit(1);
-              }
-            }
-          '
-
       - name: Install dependencies
         id: install
         run: bun install --frozen-lockfile
 
       - name: Check formatting
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run format:check
 
       - name: Lint
