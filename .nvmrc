@@ -1,0 +1,5 @@
+# from the repo root, use the Node major your project actually targets
+echo "24" > .nvmrc
+git add .nvmrc
+git commit -m "ci: add .nvmrc for setup-node"
+git push
