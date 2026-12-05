@@ -14,6 +14,16 @@ It is built with React, TypeScript, Vite, and Express. Personal wellness data st
 - **AI wellness coaching** through a server-routed Gemini integration with explicit consent and crisis safeguards.
 - **Privacy and resilience** with local-first data storage and recovery behaviors.
 
+## Server Safeguards
+
+The coach endpoint is protected by layered server-side controls:
+
+- **Rate limiting** with sliding-window per-client limits and a shared global request/character budget.
+- **Bounded concurrency** with a capped queue; excess or cancelled requests are rejected cleanly without blocking others.
+- **Disconnect-aware cancellation**: in-progress AI calls abort when the client disconnects mid-request.
+- **Crisis short-circuiting**: urgent safety responses are served locally and never sent upstream.
+- **Strict security headers** in production via Helmet (CSP, HSTS when enabled), plus bounded JSON body parsing and structured JSON error responses.
+
 ## Tech Stack
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS 4
