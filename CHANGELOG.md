@@ -8,21 +8,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Added `.nvmrc` to pin the Node.js version used by CI and local development.
+- Added a CI preflight step that prints the Node and Bun versions and verifies the Bun lockfile and required `package.json` scripts before installing.
 - Documented server safeguards (rate limiting, bounded concurrency, disconnect-aware cancellation, crisis short-circuiting, security headers) and the CI workflow in the README.
 
 ### Changed
 
 - Updated CI actions to `actions/checkout@v7`, `actions/setup-node@v7`, and `actions/cache@v5`.
+- CI now sets the Node.js version (22) directly in the workflow and pins Bun to 1.4.x.
 - Disabled `actions/setup-node` automatic package-manager caching; Bun dependencies use the dedicated `actions/cache` step.
 - Scoped the Bun cache key to the root `bun.lock` / `bun.lockb` instead of a recursive glob.
 - Removed the redundant `CI` environment variable from the workflow.
-- Corrected the README test command to `bun run test` and updated the Bun prerequisite to 1.2 or newer.
+- Corrected the README test command to `bun run test` and updated the Bun prerequisite to 1.4 or newer.
 
 ### Fixed
 
-- Fixed CI failing at Node setup because the version file was missing.
+- Fixed CI install failures caused by Bun releases older than 1.4 being unable to read the `lockfileVersion` 2 `bun.lock`.
 - Fixed cascading CI failures: lint, typecheck, test, and build are now skipped when dependency installation fails, so the real error stays visible.
+- Fixed the README Available Scripts table so it passes the Prettier format check.
 
 ## [1.5.1] - 2026-11-15
 
