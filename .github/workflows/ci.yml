@@ -47,7 +47,13 @@ jobs:
       - name: Preflight checks
         run: |
           set -euo pipefail
-          echo "node $(node --version) | bun $(bun --version)"
+          node_ver="$(node --version)"
+          bun_ver="$(bun --version)"
+          echo "node ${node_ver} | bun ${bun_ver}"
+          case "$bun_ver" in
+            1.4.*) ;;
+            *) echo "::error::Expected Bun 1.4.x for lockfileVersion 2, got ${bun_ver}"; exit 1 ;;
+          esac
           [ -f bun.lock ] || [ -f bun.lockb ] || { echo "::error::No Bun lockfile committed"; exit 1; }
           node -e '
             const fs = require("fs");
