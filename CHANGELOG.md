@@ -4,6 +4,24 @@ All notable changes to **Mindful Coach** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Added `.nvmrc` to pin the Node.js version used by CI and local development.
+
+### Changed
+
+- Updated CI actions to `actions/checkout@v7`, `actions/setup-node@v7`, and `actions/cache@v5`.
+- Disabled `actions/setup-node` automatic package-manager caching; Bun dependencies use the dedicated `actions/cache` step.
+- Scoped the Bun cache key to the root `bun.lock` / `bun.lockb` instead of a recursive glob.
+- Removed the redundant `CI` environment variable from the workflow.
+
+### Fixed
+
+- Fixed CI failing at Node setup because the version file was missing.
+- Fixed cascading CI failures: lint, typecheck, test, and build are now skipped when dependency installation fails, so the real error stays visible.
+
 ## [1.5.1] - 2026-11-15
 
 ### Added
