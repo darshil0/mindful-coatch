@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Added `.nvmrc` to pin the Node.js version used by CI and local development.
+- Documented the coach endpoint's server safeguards (rate limiting, bounded concurrency, disconnect-aware cancellation, crisis short-circuiting, and production security headers) in the README.
 
 ### Changed
 
