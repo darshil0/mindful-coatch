@@ -34,8 +34,6 @@ jobs:
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.x
 
       - name: Cache Bun dependencies
         uses: actions/cache@v5
@@ -58,10 +56,14 @@ jobs:
           node -e '
             const fs = require("fs");
             const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            if (!pkg.packageManager || !pkg.packageManager.startsWith("bun@1.4.")) {
+              console.log(`::error::package.json packageManager must pin bun@1.4.x (got ${pkg.packageManager || "unset"})`);
+              process.exit(1);
+            }
             const scripts = pkg.scripts || {};
             for (const s of ["format:check", "lint", "typecheck", "test", "build"]) {
               if (!scripts[s]) {
-                console.error(`::error::package.json is missing script \x27${s}\x27`);
+                console.log(`::error::package.json is missing script \x27${s}\x27`);
                 process.exit(1);
               }
             }
