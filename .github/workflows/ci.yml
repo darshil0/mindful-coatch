@@ -2,11 +2,9 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +12,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -27,19 +25,28 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "22.18.0"
+          # Reads .nvmrc / .node-version / package.json "engines"
+          node-version-file: .nvmrc
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.2.11"
+          # Reads package.json "packageManager" (e.g. "bun@1.2.11") or .bun-version
+          bun-version-file: package.json
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('**/bun.lock', '**/bun.lockb') }}
+          restore-keys: bun-${{ runner.os }}-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -48,13 +55,17 @@ jobs:
         run: bun run format:check
 
       - name: Lint
+        if: ${{ !cancelled() }}
         run: bun run lint
 
       - name: Check types
+        if: ${{ !cancelled() }}
         run: bun run typecheck
 
       - name: Run tests
-        run: bun test
+        if: ${{ !cancelled() }}
+        run: bun run test
 
       - name: Build
+        if: ${{ !cancelled() }}
         run: bun run build
