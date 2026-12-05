@@ -24,6 +24,8 @@ The coach endpoint is protected by layered server-side controls:
 - **Crisis short-circuiting**: urgent safety responses are served locally and never sent upstream.
 - **Strict security headers** in production via Helmet (CSP, HSTS when enabled), plus bounded JSON body parsing and structured JSON error responses.
 
+Proxy, HSTS, and rate-limit settings are configured through environment variables; see `.env.example`.
+
 ## Tech Stack
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS 4
@@ -110,7 +112,7 @@ The project is organized into feature-aligned frontend modules, separate server 
 
 - Wellness entries and chat history are kept local by default.
 - Live AI requests happen only after explicit consent is recorded.
-- Crisis safety checks run before upstream model requests.
+- Crisis safety checks run before upstream model requests (see [Server Safeguards](#server-safeguards)).
 
 ## Release History
 
