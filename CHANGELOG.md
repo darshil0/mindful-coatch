@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Added `.nvmrc` to pin the Node.js version used by CI and local development.
-- Documented the coach endpoint's server safeguards (rate limiting, bounded concurrency, disconnect-aware cancellation, crisis short-circuiting, and production security headers) in the README.
+- Documented server safeguards (rate limiting, bounded concurrency, disconnect-aware cancellation, crisis short-circuiting, security headers) and the CI workflow in the README.
 
 ### Changed
 
@@ -17,14 +17,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Disabled `actions/setup-node` automatic package-manager caching; Bun dependencies use the dedicated `actions/cache` step.
 - Scoped the Bun cache key to the root `bun.lock` / `bun.lockb` instead of a recursive glob.
 - Removed the redundant `CI` environment variable from the workflow.
+- Corrected the README test command to `bun run test` and updated the Bun prerequisite to 1.2 or newer.
 
 ### Fixed
 
 - Fixed CI failing at Node setup because the version file was missing.
 - Fixed cascading CI failures: lint, typecheck, test, and build are now skipped when dependency installation fails, so the real error stays visible.
-- Fixed coach chat requests aborting immediately: disconnect cancellation now listens on the response instead of the request, which Node closes as soon as the body is read. This previously left requests hanging and stalled the test suite.
-- Fixed leaked concurrency-guard slots: cancelled queued requests now remove the correct queue entry, preventing stale entries from blocking subsequent requests.
-- Corrected formatting drift in the Gemini coach service.
 
 ## [1.5.1] - 2026-11-15
 
