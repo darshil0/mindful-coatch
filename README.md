@@ -25,9 +25,9 @@ Exact dependency versions are defined in `package.json`.
 
 ## Prerequisites
 
-- **Node.js 22.18 or newer** (`engines.node` in `package.json`)
-- **Bun 1.x** (preferred and matches the checked-in `bun.lock`)
-- npm is also supported as an alternative if needed
+- **Node.js 22.18 or newer** (`engines.node` in `package.json`). The Node version used by CI and recommended for local development is pinned in `.nvmrc`; run `nvm use` if you use nvm.
+- **Bun 1.2 or newer** (preferred). The checked-in `bun.lock` is the text lockfile format used by Bun 1.2+, and the exact Bun version is pinned by the `packageManager` field in `package.json`.
+- npm works as an alternative for local development, but it ignores `bun.lock` and is not covered by CI.
 
 ## Getting Started
 
@@ -36,6 +36,8 @@ Exact dependency versions are defined in `package.json`.
 ```bash
 bun install
 ```
+
+Use `bun install --frozen-lockfile` to reproduce CI exactly; it fails if `bun.lock` is out of sync with `package.json`.
 
 If you prefer npm, `npm install` also works, but the repository lockfile and CI use Bun.
 
@@ -66,7 +68,7 @@ Then open `http://localhost:3000`.
 | Command | Description |
 | :--- | :--- |
 | `bun run dev` | Starts the Express + Vite development server on port `3000`. |
-| `bun test` | Runs all unit and React/JSDOM integration tests. |
+| `bun run test` | Runs all unit and React/JSDOM integration tests. |
 | `bun run typecheck` | Runs strict TypeScript checking. |
 | `bun run lint` | Runs ESLint across the project. |
 | `bun run format` | Formats files with Prettier. |
@@ -76,9 +78,23 @@ Then open `http://localhost:3000`.
 | `bun run start` | Starts the Express production server (`NODE_ENV=production`); run `bun run build` first. |
 | `bun run clean` | Removes the `dist` build directory. |
 
+> **Note:** Use `bun run test`, not bare `bun test`. Bare `bun test` invokes Bun's built-in test runner and bypasses the project's `test` script.
+
+## Continuous Integration
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request to `main`, and can be started manually. It installs dependencies with `bun install --frozen-lockfile`, then runs these checks in order:
+
+1. `bun run format:check`
+2. `bun run lint`
+3. `bun run typecheck`
+4. `bun run test`
+5. `bun run build`
+
+If dependency installation fails, the remaining checks are skipped so the root cause stays visible. If any other check fails, the rest still run so a single run reports every problem. To reproduce CI locally, run the same commands in that order.
+
 ## Project Structure
 
-The project includes the app frontend, Express server, shared safety logic, and unit/integration tests.
+The project is organized into feature-aligned frontend modules, separate server layers, and shared API and coach-safety modules used by both client and server. Static catalogs, domain logic, services, hooks, UI features, and test suites live in focused modules rather than in a single monolithic layer.
 
 ## Privacy and Safety
 
