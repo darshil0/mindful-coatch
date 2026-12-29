@@ -27,26 +27,28 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
       - name: Validate package.json and lockfile
         run: |
           set -euo pipefail
           [ -f bun.lock ] || [ -f bun.lockb ] || { echo "::error::No Bun lockfile committed"; exit 1; }
           node <<'EOF'
           const pkg = JSON.parse(require("fs").readFileSync("package.json", "utf8"));
-          const fail = (m) => { console.log(`::error::${m}`); process.exit(1); };
-          if (!pkg.packageManager || !pkg.packageManager.startsWith("bun@1.4.")) {
-            fail(`package.json packageManager must pin bun@1.4.x (got ${pkg.packageManager || "unset"})`);
+          const errors = [];
+          if (!/^bun@1\.4\.\d+$/.test(pkg.packageManager || "")) {
+            errors.push(`packageManager must pin an exact bun@1.4.x version (got ${pkg.packageManager || "unset"})`);
           }
           for (const s of ["format:check", "lint", "typecheck", "test", "build"]) {
-            if (!(pkg.scripts || {})[s]) fail(`package.json is missing script '${s}'`);
+            if (!(pkg.scripts || {})[s]) errors.push(`missing script '${s}'`);
           }
+          for (const e of errors) console.log(`::error::${e}`);
+          process.exitCode = errors.length ? 1 : 0;
           EOF
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          package-manager-cache: false
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -56,12 +58,10 @@ jobs:
       - name: Verify toolchain versions
         run: |
           set -euo pipefail
-          bun_ver="$(bun --version)"
-          echo "node $(node --version) | bun ${bun_ver}"
-          case "$bun_ver" in
-            1.4.*) ;;
-            *) echo "::error::Expected Bun 1.4.x, got ${bun_ver}"; exit 1 ;;
-          esac
+          expected="$(node -p "require('./package.json').packageManager.split('@')[1]")"
+          actual="$(bun --version)"
+          echo "node $(node --version) | bun ${actual}"
+          [ "$actual" = "$expected" ] || { echo "::error::Expected Bun ${expected}, got ${actual}"; exit 1; }
 
       - name: Cache Bun dependencies
         uses: actions/cache@v5
@@ -71,25 +71,24 @@ jobs:
           restore-keys: bun-${{ runner.os }}-
 
       - name: Install dependencies
-        id: install
-        run: bun install --frozen-lockfile
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Check formatting
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: bun run format:check
 
       - name: Lint
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: bun run lint
 
       - name: Check types
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: bun run typecheck
 
       - name: Run tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: bun run test
 
       - name: Build
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: bun run build
