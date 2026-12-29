@@ -1,4 +1,3 @@
-markdown
 # Mindful Coach
 
 Mindful Coach is a mobile-first wellness app for tracking daily energy, sleep, steps, and guided mindfulness sessions, with educational coaching guidance. No account is required.
