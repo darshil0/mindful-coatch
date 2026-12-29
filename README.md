@@ -129,7 +129,3 @@ See [CHANGELOG.md](https://www.google.com/search?q=./CHANGELOG.md) for release d
 ## License
 
 Licensed under the Apache License, Version 2.0 (`SPDX-License-Identifier: Apache-2.0`). See [LICENSE](https://www.google.com/search?q=./LICENSE) for the full text.
-
-```
-
-```
